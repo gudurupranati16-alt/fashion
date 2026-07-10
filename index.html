@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swatch Wall — Fashion Image Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cork:#2B2620;
+    --cork-2:#312B23;
+    --paper:#F1E9D8;
+    --paper-shadow:#C9BFA8;
+    --ivory:#F3EEE3;
+    --ink:#2B2620;
+    --thread-olive:#8A9A6E;
+    --thread-rust:#C25F35;
+    --thread-mustard:#D0A039;
+    --hairline:#4A4336;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background-color:var(--cork);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,0.05) 1px, transparent 0);
+    background-size:22px 22px;
+    color:var(--ivory);
+    font-family:'Space Grotesk', sans-serif;
+    min-height:100vh;
+  }
+  ::selection{ background:var(--thread-rust); color:var(--ivory); }
+
+  /* ---------- Header: stamped headline ---------- */
+  header{
+    padding:60px 40px 44px;
+    position:relative;
+  }
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--thread-olive);
+    background:rgba(138,154,110,0.1);
+    border:1px solid var(--thread-olive);
+    padding:6px 12px;
+    border-radius:999px;
+    margin-bottom:20px;
+  }
+  .eyebrow::before{ content:'✂'; font-size:12px; }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(36px,5.6vw,60px);
+    margin:0 0 16px;
+    line-height:1.0;
+    letter-spacing:-0.01em;
+    max-width:780px;
+  }
+  h1 .stamp{
+    display:inline-block;
+    font-style:italic;
+    font-weight:500;
+    color:var(--cork);
+    background:var(--thread-mustard);
+    padding:2px 16px 6px;
+    border-radius:3px;
+    transform:rotate(-2deg);
+    margin-right:4px;
+  }
+  .sub{
+    max-width:560px;
+    color:#B8AE97;
+    font-size:15.5px;
+    line-height:1.6;
+  }
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns:330px 1fr;
+    max-width:1360px;
+    margin:0 auto;
+    align-items:start;
+    gap:0;
+  }
+  @media (max-width:900px){
+    .layout{ grid-template-columns:1fr; }
+  }
+
+  /* ---------- Search panel: hanging tag ---------- */
+  .search-panel{
+    padding:12px 30px 36px;
+    position:sticky;
+    top:0;
+  }
+  @media (max-width:900px){ .search-panel{ position:static; } }
+
+  .tag{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:6px;
+    padding:26px 22px 28px;
+    position:relative;
+    box-shadow:0 18px 30px -14px rgba(0,0,0,0.55);
+    transform:rotate(-0.6deg);
+  }
+  .tag::before{
+    /* punched hole */
+    content:'';
+    position:absolute;
+    top:14px; left:50%;
+    width:14px; height:14px;
+    background:var(--cork);
+    border-radius:50%;
+    transform:translateX(-50%);
+    box-shadow:inset 0 2px 3px rgba(0,0,0,0.4);
+  }
+  .tag::after{
+    /* string loop */
+    content:'';
+    position:absolute;
+    top:-22px; left:50%;
+    width:26px; height:26px;
+    border:2px solid #8C8577;
+    border-bottom:none;
+    border-radius:50% 50% 0 0 / 100% 100% 0 0;
+    transform:translateX(-50%);
+  }
+
+  .mode-toggle{
+    display:flex;
+    border:1.5px solid var(--ink);
+    border-radius:999px;
+    padding:3px;
+    margin:14px 0 22px;
+  }
+  .mode-toggle button{
+    flex:1;
+    background:none;
+    border:none;
+    color:var(--ink);
+    opacity:0.55;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.02em;
+    padding:9px 12px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:background .2s ease, opacity .2s ease;
+  }
+  .mode-toggle button.active{
+    background:var(--ink);
+    color:var(--paper);
+    opacity:1;
+  }
+
+  .panel{ display:none; }
+  .panel.active{ display:block; animation:fadeIn .25s ease; }
+  @keyframes fadeIn{ from{ opacity:0; transform:translateY(4px);} to{ opacity:1; transform:translateY(0);} }
+
+  .field-label{
+    font-family:'Caveat',cursive;
+    font-size:19px;
+    color:var(--thread-rust);
+    margin-bottom:6px;
+    display:block;
+  }
+
+  .dropzone{
+    border:2px dashed var(--hairline);
+    border-radius:4px;
+    padding:30px 16px;
+    text-align:center;
+    cursor:pointer;
+    position:relative;
+    transition:border-color .2s ease, background .2s ease;
+    background:rgba(43,38,32,0.03);
+  }
+  .dropzone:hover, .dropzone.drag{
+    border-color:var(--thread-rust);
+    background:rgba(194,95,53,0.07);
+  }
+  .dropzone p{
+    margin:0;
+    color:#5A5344;
+    font-size:13px;
+    line-height:1.5;
+  }
+  .dropzone .hint{ font-size:10.5px; color:#8C8577; margin-top:4px; }
+  .dropzone .tag-icon{
+    font-family:'Fraunces',serif;
+    font-size:24px;
+    color:var(--thread-rust);
+    display:block;
+    margin-bottom:10px;
+  }
+  #image-preview{
+    max-width:100%;
+    max-height:180px;
+    margin:14px auto 0;
+    display:none;
+    border-radius:3px;
+    border:1px solid var(--hairline);
+  }
+  .clear-file{
+    display:none;
+    margin-top:10px;
+    background:none;
+    border:none;
+    color:#8C7F68;
+    font-size:11px;
+    text-decoration:underline;
+    cursor:pointer;
+    font-family:'Space Grotesk',sans-serif;
+  }
+  input[type=file]{ display:none; }
+
+  input[type=text]{
+    width:100%;
+    background:#fff;
+    border:1.5px solid var(--hairline);
+    color:var(--ink);
+    font-family:'Space Grotesk',sans-serif;
+    font-size:14px;
+    padding:12px 14px;
+    border-radius:3px;
+    transition:border-color .2s ease;
+  }
+  input[type=text]:focus{ outline:none; border-color:var(--thread-rust); }
+  input[type=text]::placeholder{ color:#A69E8B; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .chip{
+    font-size:11px;
+    color:var(--ink);
+    border:1px solid var(--hairline);
+    padding:5px 10px;
+    border-radius:999px;
+    background:none;
+    cursor:pointer;
+    font-family:'Space Grotesk',sans-serif;
+    transition:background .15s ease;
+  }
+  .chip:hover{ background:var(--thread-mustard); border-color:var(--thread-mustard); }
+
+  button.run{
+    width:100%;
+    background:var(--thread-rust);
+    color:var(--ivory);
+    border:none;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:.02em;
+    padding:14px 22px;
+    border-radius:3px;
+    cursor:pointer;
+    transition:background .2s ease, transform .1s ease;
+    margin-top:20px;
+    box-shadow:0 6px 14px -6px rgba(194,95,53,0.6);
+  }
+  button.run:hover:not(:disabled){ background:#9c4527; }
+  button.run:active:not(:disabled){ transform:scale(0.98); }
+  button.run:disabled{ background:#B9AE96; color:#7A7360; cursor:default; box-shadow:none; }
+
+  .row-controls{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:18px;
+    padding-top:16px;
+    border-top:1px dashed var(--hairline);
+  }
+  .topk{ color:#5A5344; font-size:12px; display:flex; align-items:center; gap:8px; }
+  .topk input{
+    width:44px;
+    background:#fff;
+    border:1.5px solid var(--hairline);
+    color:var(--ink);
+    padding:5px 6px;
+    border-radius:3px;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px;
+  }
+
+  details.api-config{ margin-top:16px; font-size:11.5px; color:#8C7F68; }
+  details.api-config summary{ cursor:pointer; list-style:none; user-select:none; }
+  details.api-config summary::-webkit-details-marker{ display:none; }
+  details.api-config summary::before{ content:'⚙ '; }
+  details.api-config input{
+    margin-top:8px;
+    width:100%;
+    background:#fff;
+    border:1px solid var(--hairline);
+    color:var(--ink);
+    font-family:'Space Grotesk',sans-serif;
+    font-size:11.5px;
+    padding:7px 9px;
+    border-radius:3px;
+  }
+  details.api-config input:focus{ outline:none; border-color:var(--thread-rust); }
+
+  /* ---------- Results column: pinboard ---------- */
+  .results-col{ padding:36px 34px 70px; min-width:0; }
+
+  .status-row{ display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; min-height:20px; }
+  .status{ font-family:'Caveat',cursive; font-size:19px; color:var(--thread-mustard); }
+  .status.err{ color:var(--thread-rust); font-family:'Space Grotesk',sans-serif; font-size:13px; }
+
+  .results{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(215px,1fr));
+    gap:34px 26px;
+  }
+
+  /* Swatch card, pinned + rotated */
+  .card{
+    background:var(--paper);
+    border-radius:2px;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    padding:10px 10px 14px;
+    box-shadow:0 14px 22px -10px rgba(0,0,0,0.5);
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  .card:nth-child(6n+1){ transform:rotate(-2deg); }
+  .card:nth-child(6n+2){ transform:rotate(1.5deg); }
+  .card:nth-child(6n+3){ transform:rotate(-1deg); }
+  .card:nth-child(6n+4){ transform:rotate(2deg); }
+  .card:nth-child(6n+5){ transform:rotate(-1.6deg); }
+  .card:nth-child(6n+6){ transform:rotate(0.8deg); }
+  .card:hover{
+    transform:rotate(0deg) translateY(-5px) scale(1.02) !important;
+    box-shadow:0 22px 32px -12px rgba(0,0,0,0.6);
+    z-index:2;
+  }
+  .card::before{
+    /* pin */
+    content:'';
+    position:absolute;
+    top:-9px; left:50%;
+    width:16px; height:16px;
+    background:radial-gradient(circle at 35% 30%, #E8896A, var(--thread-rust) 70%);
+    border-radius:50%;
+    transform:translateX(-50%);
+    box-shadow:0 3px 5px rgba(0,0,0,0.4);
+    z-index:1;
+  }
+  .card .thumb-wrap{
+    width:100%;
+    aspect-ratio:3/4;
+    background:#D8CFB9;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#9C9080;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    overflow:hidden;
+    position:relative;
+    border-radius:1px;
+  }
+  .card .thumb-wrap img{
+    width:100%; height:100%; object-fit:cover;
+    opacity:0;
+    transition:opacity .35s ease;
+    filter:sepia(0.06) contrast(1.02);
+  }
+  .card .thumb-wrap img.loaded{ opacity:1; }
+  .card .tag-score{
+    position:absolute;
+    bottom:8px;
+    left:8px;
+    background:var(--ink);
+    color:var(--paper);
+    font-size:11px;
+    font-weight:700;
+    padding:3px 8px;
+    border-radius:2px;
+    letter-spacing:.02em;
+  }
+  .card .info{ padding:12px 4px 2px; color:var(--ink); }
+  .card .name{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:14.5px;
+    line-height:1.28;
+    margin:0 0 8px;
+  }
+  .card .meta{ display:flex; flex-wrap:wrap; gap:5px; font-size:10px; color:#6B6455; }
+  .card .meta span{
+    border:1px solid #C9BFA8;
+    padding:2px 7px;
+    border-radius:999px;
+  }
+
+  /* ---------- Skeleton ---------- */
+  .skeleton{
+    background:var(--paper);
+    border-radius:2px;
+    padding:10px 10px 14px;
+    box-shadow:0 14px 22px -10px rgba(0,0,0,0.5);
+  }
+  .skeleton .thumb-wrap{ aspect-ratio:3/4; border-radius:1px; }
+  .skeleton .thumb-wrap, .skeleton .line{
+    background:linear-gradient(100deg, #DCD3BE 30%, #E9E1CE 50%, #DCD3BE 70%);
+    background-size:200% 100%;
+    animation:shimmer 1.6s ease-in-out infinite;
+  }
+  .skeleton .info{ padding:12px 4px 2px; }
+  .skeleton .line{ height:10px; border-radius:2px; margin-bottom:7px; }
+  .skeleton .line.w70{ width:70%; }
+  .skeleton .line.w40{ width:40%; margin-bottom:0; }
+  @keyframes shimmer{ 0%{ background-position:200% 0; } 100%{ background-position:-200% 0; } }
+
+  /* ---------- Empty / initial ---------- */
+  .placeholder{
+    text-align:center;
+    padding:80px 20px;
+    color:#8C8577;
+    grid-column:1/-1;
+  }
+  .placeholder .glyph{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-size:30px;
+    color:var(--thread-mustard);
+    margin-bottom:14px;
+  }
+  .placeholder p{ font-size:13.5px; max-width:320px; margin:0 auto; line-height:1.6; }
+
+  footer{
+    padding:28px 32px 48px;
+    color:#6B6455;
+    font-size:11.5px;
+    text-align:center;
+  }
+
+  @media (max-width:520px){
+    header{ padding:44px 22px 30px; }
+    .search-panel, .results-col{ padding-left:22px; padding-right:22px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">A search that has an eye for it</div>
+  <h1><span class="stamp">Pin</span> it, don't<br>spell it out.</h1>
+  <p class="sub">Tack up a photo or scribble a description — either one walks the same rack. If it exists in the catalog, it'll turn up pinned right next to what you had in mind.</p>
+</header>
+
+<div class="layout">
+
+  <div class="search-panel">
+    <div class="tag">
+
+      <div class="mode-toggle">
+        <button id="btn-mode-image" class="active">Image</button>
+        <button id="btn-mode-text">Description</button>
+      </div>
+
+      <div id="panel-image" class="panel active">
+        <span class="field-label">pin a photo</span>
+        <div class="dropzone" id="dropzone">
+          <span class="tag-icon">⌘</span>
+          <p id="dz-label">Drop a photo here, or click to browse</p>
+          <div class="hint">JPG or PNG</div>
+          <img id="image-preview" alt="Preview">
+        </div>
+        <button class="clear-file" id="clear-file">Remove photo</button>
+        <input type="file" id="file-input" accept="image/*">
+      </div>
+
+      <div id="panel-text" class="panel">
+        <span class="field-label">describe it</span>
+        <input type="text" id="text-input" placeholder="e.g. olive linen shirt, casual, men's">
+        <div class="chips">
+          <button class="chip" type="button" data-fill="black nike t-shirt">black nike tee</button>
+          <button class="chip" type="button" data-fill="floral summer dress">floral dress</button>
+          <button class="chip" type="button" data-fill="blue denim jacket">denim jacket</button>
+        </div>
+      </div>
+
+      <div class="row-controls">
+        <div class="topk">
+          Results
+          <input type="number" id="top-k" value="8" min="1" max="24">
+        </div>
+      </div>
+
+      <button class="run" id="run-btn">Find matches</button>
+
+      <details class="api-config">
+        <summary>API connection</summary>
+        <input type="text" id="api-base" value="http://localhost:8000">
+      </details>
+    </div>
+  </div>
+
+  <div class="results-col">
+    <div class="status-row">
+      <div class="status" id="status"></div>
+    </div>
+    <div class="results" id="results">
+      <div class="placeholder">
+        <div class="glyph">"</div>
+        <p>Pin a photo or type a description, then hit Find matches to search the board.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Fashion Image RAG — FastAPI + CLIP + FAISS backend</footer>
+
+<script>
+  const modeImageBtn = document.getElementById('btn-mode-image');
+  const modeTextBtn = document.getElementById('btn-mode-text');
+  const panelImage = document.getElementById('panel-image');
+  const panelText = document.getElementById('panel-text');
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('file-input');
+  const dzLabel = document.getElementById('dz-label');
+  const preview = document.getElementById('image-preview');
+  const clearFileBtn = document.getElementById('clear-file');
+  const textInput = document.getElementById('text-input');
+  const runBtn = document.getElementById('run-btn');
+  const statusEl = document.getElementById('status');
+  const resultsEl = document.getElementById('results');
+  const topKInput = document.getElementById('top-k');
+  const apiBaseInput = document.getElementById('api-base');
+
+  let mode = 'image';
+  let selectedFile = null;
+
+  function setMode(next){
+    mode = next;
+    modeImageBtn.classList.toggle('active', mode === 'image');
+    modeTextBtn.classList.toggle('active', mode === 'text');
+    panelImage.classList.toggle('active', mode === 'image');
+    panelText.classList.toggle('active', mode === 'text');
+    setStatus('');
+  }
+  modeImageBtn.addEventListener('click', () => setMode('image'));
+  modeTextBtn.addEventListener('click', () => setMode('text'));
+
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.classList.remove('drag');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', e => {
+    if (e.target.files.length) handleFile(e.target.files[0]);
+  });
+  clearFileBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    selectedFile = null;
+    fileInput.value = '';
+    preview.style.display = 'none';
+    clearFileBtn.style.display = 'none';
+    dzLabel.textContent = 'Drop a photo here, or click to browse';
+  });
+
+  document.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      textInput.value = btn.dataset.fill;
+      textInput.focus();
+    });
+  });
+
+  function handleFile(file){
+    selectedFile = file;
+    dzLabel.textContent = file.name;
+    clearFileBtn.style.display = 'inline-block';
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function setStatus(text, isError){
+    statusEl.textContent = text;
+    statusEl.classList.toggle('err', !!isError);
+  }
+
+  function renderSkeletons(count){
+    resultsEl.innerHTML = '';
+    for (let i = 0; i < count; i++){
+      const sk = document.createElement('div');
+      sk.className = 'skeleton';
+      sk.innerHTML = `
+        <div class="thumb-wrap"></div>
+        <div class="info">
+          <div class="line w70"></div>
+          <div class="line w40"></div>
+        </div>
+      `;
+      resultsEl.appendChild(sk);
+    }
+  }
+
+  function renderResults(hits){
+    resultsEl.innerHTML = '';
+    if (!hits || hits.length === 0){
+      resultsEl.innerHTML = `
+        <div class="placeholder">
+          <div class="glyph">"</div>
+          <p>No matches came back. Try a broader description or a clearer photo.</p>
+        </div>`;
+      return;
+    }
+    const apiBase = apiBaseInput.value.replace(/\/$/, '');
+    hits.forEach(hit => {
+      const p = hit.product || {};
+      const pct = Math.round((hit.score || 0) * 100);
+      const imgUrl = p.id ? `${apiBase}/images/${p.id}.jpg` : '';
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="thumb-wrap">
+          ${imgUrl ? `<img alt="${p.productDisplayName || 'Product'}" loading="lazy">` : (p.articleType || p.masterCategory || 'Item')}
+          <span class="tag-score">${pct}%</span>
+        </div>
+        <div class="info">
+          <p class="name">${p.productDisplayName || 'Untitled item'}</p>
+          <div class="meta">
+            ${p.baseColour ? `<span>${p.baseColour}</span>` : ''}
+            ${p.gender ? `<span>${p.gender}</span>` : ''}
+            ${p.usage ? `<span>${p.usage}</span>` : ''}
+          </div>
+        </div>
+      `;
+      if (imgUrl){
+        const img = card.querySelector('img');
+        img.addEventListener('load', () => img.classList.add('loaded'));
+        img.addEventListener('error', () => {
+          img.closest('.thumb-wrap').firstChild.textContent = p.articleType || p.masterCategory || 'Item';
+          img.remove();
+        });
+        img.src = imgUrl;
+      }
+      resultsEl.appendChild(card);
+    });
+  }
+
+  async function runSearch(){
+    const apiBase = apiBaseInput.value.replace(/\/$/, '');
+    const topK = parseInt(topKInput.value, 10) || 8;
+
+    if (mode === 'image' && !selectedFile){
+      setStatus('Pin a photo first.', true);
+      return;
+    }
+    if (mode === 'text' && !textInput.value.trim()){
+      setStatus('Type a description first.', true);
+      return;
+    }
+
+    runBtn.disabled = true;
+    runBtn.textContent = 'Searching…';
+    setStatus('');
+    renderSkeletons(Math.min(topK, 8));
+
+    try {
+      let response;
+      if (mode === 'image'){
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        response = await fetch(`${apiBase}/search/image?top_k=${topK}`, {
+          method: 'POST',
+          body: formData
+        });
+      } else {
+        response = await fetch(`${apiBase}/search/text`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: textInput.value.trim(), top_k: topK })
+        });
+      }
+
+      if (!response.ok){
+        throw new Error(`API returned ${response.status}`);
+      }
+      const hits = await response.json();
+      setStatus(`${hits.length} match${hits.length === 1 ? '' : 'es'} pinned up`);
+      renderResults(hits);
+    } catch (err){
+      setStatus(`Couldn't reach the API — ${err.message}.`, true);
+      resultsEl.innerHTML = `
+        <div class="placeholder">
+          <div class="glyph">"</div>
+          <p>Search failed. Confirm the backend is running and the API connection is correct.</p>
+        </div>`;
+    } finally {
+      runBtn.disabled = false;
+      runBtn.textContent = 'Find matches';
+    }
+  }
+
+  runBtn.addEventListener('click', runSearch);
+  textInput.addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
+</script>
+
+</body>
+</html>
